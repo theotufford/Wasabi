@@ -120,7 +120,12 @@ def experiment_dump():
     highest_ids = [row[0] for row in search_resp]
     placeholders = ",".join("?" for _ in highest_ids)
     print(f"{placeholders=}")
-    query = f"SELECT * FROM experiments WHERE id IN ({placeholders})"
+    query = f"""
+    SELECT *
+    FROM experiments
+    WHERE id IN ({placeholders})
+    LIMIT 15
+    """
     db_row_outputs = [dict(row)
                       for row in db.execute(query, (highest_ids)).fetchall()]
 

@@ -35,7 +35,9 @@ function Plate_Wrapper({ well_constructor, value_map, update_value_map }) {
 
   const [selected_wellids, set_selected_wellids] = useState(new Set())
   const sort_counter = useRef(0)
+
   useEffect(() => {
+
     if (sort_counter.current == 0) {
       set_selected_wellids(new Set(alph_sort(Array.from(selected_wellids))))
       console.log("sorted: ", selected_wellids)
@@ -60,7 +62,7 @@ function Plate_Wrapper({ well_constructor, value_map, update_value_map }) {
     })
     if (first_nonempty_cell == "") { first_nonempty_cell = "A1" }
     document.getElementById(first_nonempty_cell).focus()
-    
+
   }
 
   const clear_selection = verify_focused_wrapper(() => {
@@ -93,10 +95,9 @@ function Plate_Wrapper({ well_constructor, value_map, update_value_map }) {
     document.getElementById(wellid).focus()
   }
 
-  const apply_to_all_selected = (event) => {
-    const new_value = event.target.value
+  const apply_to_all_selected = (value) => {
     selected_wellids.forEach((id) => {
-      update_value_map(id, new_value)
+      update_value_map(id, value)
     })
   }
 
@@ -156,18 +157,20 @@ function Plate_Wrapper({ well_constructor, value_map, update_value_map }) {
           {plate_matrix.map((rowElement, row) => (
             <tr key={row} className="plate_row">
               <td className="row_label">{alph[row]}</td>
-              {rowElement.map((Well_constructor, column) => (
-                <td key={(row + 1) + ((column) * rows)}  >
+              {rowElement.map((Well_constructor, column) => {
+                const wellid = coords_to_alph(column, row)
+                return <td key={(row + 1) + ((column) * rows)}  >
                   <Well_constructor
+                    id={wellid}
                     onMouseDown={handle_mousedown}
                     onPointerMove={handle_mouseover}
                     onMouseUp={handle_mouseup}
                     change_callback={apply_to_all_selected}
-                    autoFocus={last_selected() == coords_to_alph(column, row)}
-                    selected={selected_wellids.has(coords_to_alph(column, row))}
+                    autoFocus={last_selected() == wellid}
+                    selected={selected_wellids.has(wellid)}
                   />
                 </td>
-              ))}
+              })}
             </tr>
           ))}
         </tbody>

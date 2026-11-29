@@ -10,6 +10,12 @@ methods = MethodLibrary()
 
 
 @methods.register_method
+def test_method(machine: Machine,
+                pmap: Plate_Map[bool]):
+    pass
+
+
+@methods.register_method
 def purge(machine: Machine,
           volume: float,
           pump_id: int):

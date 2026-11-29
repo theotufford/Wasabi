@@ -5,8 +5,6 @@ import OverviewPlate from './plate_views/OverviewPlate.jsx';
 import { useRef } from 'react';
 import "./css/plate.css"
 import InputPlate from './plate_views/input_plate.jsx';
-import PureOutcomePlate from './plate_views/pure_outcome_plate.jsx';
-import Impure_Outcome_plate from './plate_views/impure_outcome_plate.jsx';
 
 // range select
 // range common input
@@ -14,43 +12,42 @@ import Impure_Outcome_plate from './plate_views/impure_outcome_plate.jsx';
 // csv drag / drop
 // per-reagent view that triggers sim
 
-function PlateElement(props) {
-  const { experiment, set_experiment } = useContext(AppGlobalContext)
-  const selected_form = experiment.forms[experiment.selected_id]
-  const default_options = { "overview": <OverviewPlate />, "": <>loading...</> }
-  const [view_options, set_view_options] = useState(default_options)
-  const [view_mode, set_view_mode] = useState("")
-
-  useEffect(() => {
-    const method_meta = selected_form.method_meta
-    let plate_options = default_options
-
-    console.log("metmeta ", method_meta)
-    Object.entries(method_meta).forEach(([arg_name, arg_meta]) => {
-      if (arg_meta.type == "Plate_Map") {
-        plate_options = {
-          ...plate_options,
-          "input": <InputPlate field_name={arg_name} />
-        }
-        set_view_mode("input")
+function PlateElement({ method_meta }) {
+  const view_options = { "": <>loading...</>, "overview": <OverviewPlate /> }
+  Object.entries(method_meta).forEach(([arg_name, arg_meta]) => {
+    if (arg_meta.type == "Plate_Map") {
+      const plate_input_type = arg_meta.sub_args[0] || "float"
+      switch (plate_input_type) {
+        case "int":
+        case "str":
+        case "float":
+          view_options[arg_name] = <InputPlate field_name={arg_name} />
+          break
+        case "bool":
+          view_options[arg_name] = <SelectPlate field_name={arg_name} />
+          break
       }
-    })
-    set_view_options(plate_options)
-  }, [selected_form.method_meta.name, experiment.selected_id])
+    }
+  })
 
-  return (
-    <div>
-      <div key={view_mode} id='plate_view'>
-        {view_options[view_mode]}
-      </div>
-      <select value={view_mode} onChange={(ev) => { set_view_mode(ev.target.value) }} >
-        {Object.keys(view_options).map((view_name) => {
-          if (view_name == "") return
-          return <option value={view_name}>{view_name}</option>
-        })}
-      </select>
+  const [view_mode, set_view_mode] = useState("")
+  useEffect(() => {
+    set_view_mode(Object.keys(view_options).at(-1))
+  }, [method_meta])
+
+  return <div>
+    <select
+      value={view_mode}
+      onChange={(ev) => { set_view_mode(ev.target.value) }}>
+      {Object.keys(view_options).map((view_name) => {
+        if (view_name == "") return
+        return <option key={view_name} value={view_name}>{view_name}</option>
+      })}
+    </select>
+    <div key={view_mode} id='plate_view'>
+      {view_options[view_mode]}
     </div>
-  )
+  </div>
 }
 
 export default PlateElement

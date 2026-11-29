@@ -22,7 +22,7 @@ export function Container_selector({ selected_container, select_container }) {
         placeholder="input name"
         select_option_source={container_options}
         defaultValue={""}
-        onSelect={(event) => {select_container(event.target.value)
+        select_callback={(event) => {select_container(event.target.value)
         }} />
     </div>
   }

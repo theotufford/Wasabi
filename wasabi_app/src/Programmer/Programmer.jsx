@@ -7,9 +7,7 @@ import SaveButton from './SaveButton.jsx';
 import './css/Programmer.css'
 import { control_call } from '@src/backendConfig.jsx';
 import { AppGlobalContext, default_form } from '@src/AppGlobalContext.jsx';
-
-
-
+import methods from '@src/assets/methods.json'
 
 function Draggable_box({ children, ...props }) {
   return (
@@ -18,11 +16,9 @@ function Draggable_box({ children, ...props }) {
         drag="y"
         dragMomentum={false}
         dragSnapToOrigin={true}
-        whileHover={{ scale: 1.05 }}
-        dragElastic={0.2}
-        whileTap={{ scale: 0.95, cursor: 'grabbing' }}
-        {...props}
-      >
+        dragElastic={0.1}
+        whileTap={{ cursor: 'grabbing' }}
+        {...props}>
         {children}
       </motion.div>
     </div>
@@ -35,9 +31,11 @@ function Programmer(props) {
   const modify_experiment = (key, value) => {
     set_experiment(previous_value => ({ ...previous_value, [key]: value }))
   }
+
   const setTitle = (value) => {
     modify_experiment("title", value)
   }
+
   const addEmptyForm = () => {
     const tmp = structuredClone(experiment)
     const form_index = Object.keys(experiment.forms).length
@@ -67,9 +65,9 @@ function Programmer(props) {
       tmp.forms[key].index = index
       sorted_forms[key] = tmp.forms[key]
     })
-  console.log("sorted forms", sorted_forms)
-   tmp.forms = sorted_forms
-   set_experiment(tmp)
+    console.log("sorted forms", sorted_forms)
+    tmp.forms = sorted_forms
+    set_experiment(tmp)
   }
 
   const keydownHandler = (event) => {
@@ -77,6 +75,8 @@ function Programmer(props) {
       event.target.blur()
     }
   }
+
+  const selected_method_meta = methods[experiment.forms[experiment.selected_id].method]
 
 
   return (
@@ -110,7 +110,7 @@ function Programmer(props) {
         <button className="add-form-btn" onClick={addEmptyForm}>+ add instruction</button>
       </div>
       <div id="visualElements">
-        <PlateElement />
+        <PlateElement method_meta={selected_method_meta} />
       </div>
     </div>
   )
