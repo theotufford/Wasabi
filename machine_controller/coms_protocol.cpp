@@ -271,7 +271,6 @@ void ComsInstance::add_response(Response_Callback callback) {
 ComsInstance::ComsInstance(uart_inst_t *uart, uint baudrate)
     : DmaUart(uart, baudrate), partner_state(STATE_LISTENING),
       tx_write_index(0), tx_read_index(0), queue_count(0) {
-
   add_response(Response_Callback(
       "partner_state_updater", code_conditional_func(STATE),
       [](LoopContext ctx) -> void {

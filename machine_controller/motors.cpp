@@ -215,10 +215,19 @@ void StepAlarmQueue::alarm_callback() {
   uint32_t save = spin_lock_blocking(lock);
   queue_count--;
   read_index = (read_index + 1) & AQ_MASK;
-  if (queue_count > 0)
+  MoveEntity &next_move = *circ_queue[read_index].move;
+
+  while (next_move.hit_limit && queue_count > 0) {
+    queue_count--;
+    read_index = (read_index + 1) & AQ_MASK;
+    next_move = *circ_queue[read_index].move;
+  }
+
+  if (queue_count > 0) {
     time_target = circ_queue[read_index].time;
-  else
+  } else {
     time_target = 0;
+  }
   spin_unlock(lock, save);
 }
 
@@ -230,19 +239,19 @@ void enqueue_next_step(MoveEntity *move) {
   Step_Event stp_to_queue = {next_timing, move};
   // idle until open queue found
   StepAlarmQueue *queue_ptr = step_queues[alarm_write_index];
-  while(true){
+  while (true) {
     bool queue_full = queue_ptr->queue_count == ALARM_QUEUE_LENGTH;
-    if (queue_full){
+    if (queue_full) {
       continue;
     }
-    if (spin_try_lock_unsafe(queue_ptr->lock)){
+    if (spin_try_lock_unsafe(queue_ptr->lock)) {
       break;
     }
     alarm_write_index = (alarm_write_index + 1) & (ALARM_COUNT - 1);
     queue_ptr = step_queues[alarm_write_index];
-  } 
+  }
 
-      StepAlarmQueue &queue = *queue_ptr;
+  StepAlarmQueue &queue = *queue_ptr;
 
   if (queue.queue_count == 0) { // first step in queue
     queue.time_target = next_timing;

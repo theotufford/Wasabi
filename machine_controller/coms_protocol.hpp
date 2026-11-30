@@ -19,7 +19,7 @@ using namespace std; // TODO dont do this
 void blink(int count);
 
 // coms codes
-enum : uint8_t { STATE, RE_REQUEST, MOVE, HOME, WAKE, BUZZ, MESSAGE };
+enum : uint8_t { STATE, RE_REQUEST, MOVE, HOME, WAKE, BUZZ, MESSAGE, DELAY };
 
 // coms states
 enum : uint8_t { STATE_BUSY, STATE_LISTENING, STATE_IDLE };

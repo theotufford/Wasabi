@@ -57,19 +57,24 @@ int main() {
         B_motor = motors[1];
         Z_motor = motors[2];
 
-          vector<MoveEntity> gen_move;
-          vector<MoveEntity> rev_gen_move;
-          for (Motor *mot : motors) {
-            if (mot == nullptr) {
-              continue;
-            }
-            gen_move.push_back(MoveEntity(TRAPEZOIDAL, 12, 4, 50, mot));
-            rev_gen_move.push_back(MoveEntity(TRAPEZOIDAL, 12, 4, -50, mot));
+        vector<MoveEntity> gen_move;
+        vector<MoveEntity> rev_gen_move;
+        for (Motor *mot : motors) {
+          if (mot == nullptr) {
+            continue;
           }
-          await_async_move(gen_move);
-          await_async_move(rev_gen_move);
+          gen_move.push_back(MoveEntity(TRAPEZOIDAL, 12, 4, 50, mot));
+          rev_gen_move.push_back(MoveEntity(TRAPEZOIDAL, 12, 4, -50, mot));
+        }
+        await_async_move(gen_move);
+        await_async_move(rev_gen_move);
       }));
 
+  coms.add_response(
+      Response_Callback("delay_handler", code_conditional_func(DELAY),
+                        [](LoopContext ctx) -> void {
+                          sleep_ms(ctx.most_recent_packet->get_int_argvec()[0]);
+                        }));
   coms.add_response(
       Response_Callback("move_handler", code_conditional_func(MOVE),
                         [&motors](LoopContext ctx) mutable -> void {

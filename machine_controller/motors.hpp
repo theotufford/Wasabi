@@ -72,6 +72,7 @@ public:
   volatile uint32_t move_init_time;
   volatile bool hit_limit;
 
+
   uint32_t next_timing;
 
   Motor *motor;
