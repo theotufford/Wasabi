@@ -11,17 +11,18 @@ def getExperiment(data):
         resp = db.execute(
             """
                           SELECT * FROM experiments
-                          WHERE title = ?
+                          WHERE ID = ?
                           AND version = ?
-                          """, (data['title'], data['version'],)).fetchone()
+                          """, (data['id'], data['version'],)).fetchone()
     else:  # if no version is given the highest versioned instance is returned
         resp = db.execute(
             """
-                SELECT * FROM experiments
-                WHERE title = ?
+                SELECT *
+                FROM experiments
+                WHERE ID = ?
                 ORDER BY version DESC
-                LIMIT 1
-                """, (data['title'],)).fetchone()
+                LIMIT 1;
+                """, (data['id'],)).fetchone()
 
     close_db()
     return resp
@@ -36,14 +37,14 @@ def deleteExperiment():
     db = get_db()
     db.execute("""
                DELETE FROM experiments
-               WHERE title = ?
+               WHERE ID = ?
                AND version = ?
                """, (
-        data['title'],
+        data['id'],
         data['version']))
     db.commit()
     close_db()
-    return jsonify({"data": f"deleted {data['title']} v{data['version']} "})
+    return jsonify({"data": f"deleted {data['id']} v{data['version']} "})
 
 
 @bp.route('/fetchExperiment', methods=["POST"])
@@ -64,65 +65,72 @@ def saveExperiment():
     print(f"saving {data}")
     db = get_db()
     autoSave = data["autosave"]
-    title = data["title"]
-    version = data["version"]
+    id = data["id"]
+    version = int(data["version"])
+
     experimentJson = json.dumps(data)
-    dbFetch = getExperiment({"title": title})
+    dbFetch = getExperiment({"id": id})
     selected = {}
+
     if dbFetch is not None:
         selected = dict(dbFetch)
     if selected.get('data') == experimentJson:  # duplicate protection
         print('trying to save duplicate, aborting')
         return jsonify('trying to save a perfect duplicate')
+
     if not autoSave:
+
+        if version != 0:
+            version += 1
+
         db.execute("""
                    INSERT INTO experiments
-                   (data, title, version)
+                   (data, ID, version)
                    VALUES (?, ?, ?)
                    """,
-                   (experimentJson, title, version))
+                   (experimentJson, id, version))
         db.commit()
         close_db()
         return jsonify({"version": version})
+
     db.execute("""
                UPDATE experiments
                SET data = ?
-               WHERE (title = ?)
-               """, (experimentJson, "autosave"))
+               WHERE (id = ?) AND (version = ?)
+               """, (experimentJson, id, version))
     db.commit()
     close_db()
+
     return jsonify({"status": 1})
 
 
-@bp.route('/experiment_dump', methods=["POST"])
+@bp.route('/search_experiments', methods=["POST"])
 def experiment_dump():
     db = get_db()
-    title_version_array = []
-    dump = db.execute("""
-               SELECT title, version
-               FROM experiments
-               ORDER BY created
-               """).fetchall()
-    for row in dump:
-        title_version_array.append(dict(row))
-    close_db()
-    return jsonify({"data": title_version_array})
+    data = request.get_json()
+    search = data["search_value"]
+    db_row_outputs = []
+    pattern = f"{search}*"
+    search_resp = db.execute("""
+               SELECT DISTINCT ID
+               FROM experiments_fts
+               WHERE data match ?
+               ORDER BY version DESC
+               """, (pattern,)).fetchall()
+    highest_ids = [row[0] for row in search_resp]
+    placeholders = ",".join("?" for _ in highest_ids)
+    print(f"{placeholders=}")
+    query = f"""
+    SELECT *
+    FROM experiments
+    WHERE id IN ({placeholders})
+    LIMIT 15
+    """
+    db_row_outputs = [dict(row)
+                      for row in db.execute(query, (highest_ids)).fetchall()]
 
-
-# this is sort of cursed that this is using post instead of get but im lazy
-@bp.route('/get_pump_map', methods=["POST"])
-def get_current_pump_map():
-    db = get_db()
-    reagents_by_pumpid = {}
-    dump = db.execute("""
-                      SELECT pumpID, reagent
-                      FROM pumpMap
-                      """).fetchall()
-    for row in dump:
-        rowdict = dict(row)
-        reagents_by_pumpid[rowdict["pumpID"]] = rowdict["reagent"]
     close_db()
-    return jsonify({"data": reagents_by_pumpid})
+    return jsonify({"data": db_row_outputs})
 
 
 @bp.route('/add_reagent', methods=["POST"])
@@ -148,7 +156,7 @@ def modify_reagent():
     name = data["name"]
     db = get_db()
     db.execute("""
-               UPDATE experiments
+               UPDATE reagentLib
                SET metadata = ?
                WHERE (name = ?)
                """, (json.dumps(metadata), name))

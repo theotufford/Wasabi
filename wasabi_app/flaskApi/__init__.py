@@ -1,14 +1,14 @@
 from . import db
 import json
-from .machine import machine_state
 from .methods import methods
 from . import dataApi
-from . import controlApi
+from . import machineApi
 from flask import Flask, session
 from flask_session import Session
 from flask_cors import CORS
-import threading
 import os
+from .machine import kinematics
+from .import machine as mach
 
 
 app = Flask(__name__)
@@ -28,10 +28,10 @@ app.register_blueprint(dataApi.bp)
 db.init_app(app)
 
 with app.app_context():
-    machine = machine_state.Machine(
+    machine = mach.Machine(
         "./public/machine_config.json", methods)
 
 methods.output_methods_outline()
-ctlAPI = controlApi.machine_aware_bp_factory(machine)
+machAPI = machineApi.machine_aware_bp_factory(machine)
 
-app.register_blueprint(ctlAPI, url_prefix="/control")
+app.register_blueprint(machAPI, url_prefix="/control")

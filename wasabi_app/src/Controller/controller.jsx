@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useContext } from 'react'
 import { apiCall, control_call, dataStream } from '@src/backendConfig.jsx'
-import Pump_row from './pump_interface.jsx'
+import Pump_row from './pump_row.jsx'
 import TestButton from '@src/browserFrame.jsx'
 import { Reagent_Selector } from '../Reagent_Selector.jsx'
+import Jogger from './manual_control_interface.jsx'
 import "./controller.css"
 import { AppGlobalContext } from '@src/AppGlobalContext.jsx'
 
@@ -15,7 +16,6 @@ function Controller(props) {
 
 
   const load_needed = () => {
-    console.log("pump array: ", pump_array)
     const tmp = []
     Object.keys(experiment.forms).forEach((form_id) => {
       const form = experiment.forms[form_id]
@@ -32,16 +32,16 @@ function Controller(props) {
 
   // on page load
   useEffect(() => {
-    dataStream.onmessage = (e) => {
-      console.log("received: ", e)
-      setSerialMessage(e.data)
-    }
+
     //get and set key value pump array from backend db
-    apiCall({ route: "get_pump_map" })
+    control_call({ route: "get_pump_map" })
       .then(apiResponse => apiResponse.data)
       .then(data => {
         set_pump_array(data)
       })
+    return () => {
+      dataStream.close();
+    };
   }, [])
 
   useEffect(() => {
@@ -49,20 +49,9 @@ function Controller(props) {
   }, [pump_array, experiment])
 
 
-  let title_text = "no experiment loaded"
-  if (experiment.title != "") title_text = experiment.title;
-
-  const send_home = () => {
-    control_call({ route: "home" })
-  }
-  const send_set_home_offset = () => {
-    control_call({ route: "set_home_offset" })
-  }
-  const send_set_waste_position = () => {
-    control_call({ route: "set_waste_position" })
-  }
 
   const send_run_experiment = () => {
+    console.log("experiment being sent to run: ", experiment)
     control_call({
       route: "run_experiment",
       body: {
@@ -71,74 +60,20 @@ function Controller(props) {
     })
   }
 
-  // x/y and z respectively
-  const jogIncrement = useRef([0, 0])
-  const move_target = useRef([0, 0, 0])
-
-  const jog = (delta_x, delta_y, delta_z) => {
+  const send_simulate_experiment = () => {
+    console.log("experiment being sent to simulate: ", experiment)
     control_call({
-      route: "move",
+      route: "simulate_experiment",
       body: {
-        move_context: "jog",
-        delta: [delta_x, delta_y, delta_z]
+        experiment: experiment
       }
     })
   }
 
-
-  const go_to_well = (wellid) => {
-    control_call({
-      route: "move",
-      body: {
-        move_context: "well",
-        well_target: wellid
-      }
-    })
-  }
-
-  const go_to_pos = (move_type) => {
-    control_call({
-      route: "move",
-      body: {
-        move_context: move_type,
-        target: move_target
-      }
-    })
-  }
 
   return (
     <div className='controller'>
-      <div className='jogger'>
-        <div className='xy_jog'>
-          <label for="xyjog">X/Y jog increment: </label>
-          <input name='xyjog' type="number" onChange={(e) => {
-            const val = e.target.valueAsNumber
-            if (isNaN(val)) { return }
-            jogIncrement.current = ([val, jogIncrement.current[1]])
-          }} />
-          <div className='xy_control_buttons'>
-            <button onClick={() => jog(jogIncrement.current[0], 0, 0)} >+x</button>
-            <button onClick={() => jog(-jogIncrement.current[0], 0, 0)} >-x</button>
-            <button onClick={() => jog(0, jogIncrement.current[0], 0)} >+y</button>
-            <button onClick={() => jog(0, -jogIncrement.current[0], 0)} >-y</button>
-          </div>
-        </div>
-        <div className='z_jog'>
-          <label for="zjog">z jog increment: </label>
-          <input name='zjog' type="number" onChange={(e) => {
-            const val = e.target.valueAsNumber
-            if (isNaN(val)) { return }
-            jogIncrement.current = ([jogIncrement.current[0], val])
-          }} />
-          <button onClick={() => jog(0, 0, jogIncrement.current[1])} >+z</button>
-          <button onClick={() => jog(0, 0, -jogIncrement.current[1])} >-z</button>
-        </div>
-        <button onClick={send_home}>home</button>
-        <button onClick={send_set_home_offset}>set A1</button>
-        <button onClick={() => go_to_well("A1")}>go A1</button>
-        <button onClick={send_set_waste_position}>set waste position</button>
-        <button onClick={() => go_to_well("waste")}>go to waste well</button>
-      </div>
+      <Jogger />
       <div className='pump_bay'>
         <div className='reagents_needed_container'>
           {reagents_needed.length > 0 ?
@@ -152,9 +87,17 @@ function Controller(props) {
             </div>
           }
         </div>
-        {
-          Object.keys(pump_array).map((id) => (
-            <div>
+        <table>
+          <thead>
+            <tr>
+              <th>pump id</th>
+              <th>buzz</th>
+              <th>reagent select</th>
+              <th>dispense volume</th>
+            </tr>
+          </thead>
+          <tbody>{
+            Object.keys(pump_array).map((id) => (
               <Pump_row
                 key={id} id={id}
                 reagent={pump_array[id]}
@@ -162,11 +105,12 @@ function Controller(props) {
                 set_pump_array={set_pump_array}
                 reagents_needed={reagents_needed}
                 load_needed={load_needed} />
-            </div>
-          ))
-        }
+            ))
+          }</tbody>
+        </table>
       </div>
-      <button onClick={send_run_experiment}>run experiment!!</button>
+      <button onClick={send_run_experiment}>run {experiment.title}</button>
+      <button onClick={send_simulate_experiment}>simulate {experiment.title}</button>
     </div>
   )
 }

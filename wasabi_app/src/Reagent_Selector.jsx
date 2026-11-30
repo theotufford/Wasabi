@@ -3,7 +3,7 @@ import { AppGlobalContext } from './AppGlobalContext.jsx'
 import Dropdown_Search from './dropdown_input.jsx'
 import "./Reagent_Selector.css"
 
-import { apiCall, add_new_reagent, delete_reagent as db_delete_reagent, modify_reagent } from './backendConfig.jsx'
+import { apiCall, add_new_reagent, delete_reagent as db_delete_reagent, modify_reagent, control_call } from './backendConfig.jsx'
 
 class Reagent_lib {
   constructor(initialization_callback, previous_lib = undefined) {
@@ -66,6 +66,7 @@ class Reagent_lib {
   }
 }
 
+// TODO later
 function New_Reagent_Modal({ select_reagent, lib_obj }) {
   return (
     <dialog id='new-reagent-input-modal'>
@@ -75,8 +76,7 @@ function New_Reagent_Modal({ select_reagent, lib_obj }) {
         select_reagent(name)
         document.getElementById("new-reagent-input-modal").close()
       }}>
-        shorthand name for search: <input name="reagent-name" />
-        description: <textarea type='text' name='description' />
+        name for search: <input name="reagent-name" />
         <button type="submit">submit</button>
       </form>
     </dialog >
@@ -85,7 +85,6 @@ function New_Reagent_Modal({ select_reagent, lib_obj }) {
 
 
 export function Reagent_Selector({ selected_reagent, select_reagent, enable_creation = true }) {
-
   const [reagent_lib_state, set_reagent_lib_state] = useState()
   const [view_state, set_view_state] = useState("display_reagent")
 
@@ -93,31 +92,34 @@ export function Reagent_Selector({ selected_reagent, select_reagent, enable_crea
     new Reagent_lib(set_reagent_lib_state)
   }, [])
 
+  const search_input_value = useRef(null)
+
   if (view_state === "dropdown") {
     return <div>
       <Dropdown_Search
         autoFocus={true}
         placeholder="input reagent name"
         select_option_source={reagent_lib_state?.names}
-        defaultValue={selected_reagent}
-        onSelect={(event) => {
+        defaultValue={""}
+        select_callback={(event) => {
           select_reagent(event.target.value)
           set_view_state("display_reagent")
-        }}>
+        }}
+        value_ref={search_input_value}
+      >
         {enable_creation ?
-          <button command="show-modal" commandfor='new-reagent-input-modal'>input new reagent</button>
-          : <></>}
+          <button
+            onClick={() => reagent_lib_state.new_reagent(search_input_value.current)}>
+            add as new reagent
+          </button> : null}
       </Dropdown_Search>
-      {enable_creation ?
-        <New_Reagent_Modal select_reagent={select_reagent} lib_obj={reagent_lib_state} />
-        : <></>
-      }
     </div>
   }
+
   if (view_state === "display_reagent") {
     return <div>
       {selected_reagent}
-      <button onClick={() => {set_view_state("dropdown")}}>change reagent</button>
+      <button onClick={() => { set_view_state("dropdown") }}>⌄</button>
     </div>
   }
 }

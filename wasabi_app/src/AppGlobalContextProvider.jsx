@@ -3,39 +3,36 @@ import { AppGlobalContext } from "./AppGlobalContext"
 import apiCall from "./backendConfig"
 import { useState } from "react"
 import { useEffect } from "react"
-import { useParams, useSearchParams } from "react-router-dom"
 import Keybound_Container from "./keybound_container"
 import { empty_experiment } from "./AppGlobalContext"
 import { useRef } from "react"
 
+function check_cache_or_default(name, default_value) {
+  const saved_value = localStorage.getItem(name)
+  return saved_value !== null ? JSON.parse(saved_value) : default_value
+}
+
 export const AppGlobalContextProvider = ({ children }) => {
   const [keybind_function_map, set_keybind_function_map] = useState(new Map())
   const keystate = useRef([])
-  const [experiment, set_experiment] = useState(() => {
-    const saved_exp = localStorage.getItem("experiment")
-    return (
-      saved_exp !== null ?
-        JSON.parse(saved_exp) :
-        empty_experiment
-    )
-  })
+
+  const [experiment, set_experiment] = useState(check_cache_or_default("experiment", empty_experiment))
+  const [serial_message, set_serial_message] = useState("")
+  const [machine_state, set_machine_state] = useState({})
 
   useEffect(() => {
     localStorage.setItem("experiment", JSON.stringify(experiment))
   }, [experiment])
 
-  const load_experiment = async (title, version) => {
-    // if search params are default it sets the experiment to be empty
-    if (title == "") {
-      return
-    }
+  const load_experiment = async (id, version) => {
     await apiCall({
       route: "fetchExperiment",
-      body: { title: title, version: version }
+      body: { id: id, version: version }
     })
       .then(fetched_experiment => {
         if (fetched_experiment?.failure == true) {
           set_experiment(empty_experiment)
+          alert(`couldnt find experiment with id ${id} and version ${version}`)
         }
         else {
           // if it gets back an experiment record from the api it will set it
@@ -45,11 +42,32 @@ export const AppGlobalContextProvider = ({ children }) => {
   }
 
 
+  useEffect(() => {
+    const streams = []
+    const configure_datastream = (endpoint, message_handler) => {
+      const data_stream = new EventSource(`api/${endpoint}`)
+      data_stream.onmessage = (event) => {
+        console.log("rx event: ", event)
+        const data = JSON.parse(event.data);
+        message_handler(data.message);
+      };
+      data_stream.onerror = (err) => {
+        console.error('serial stream connection error:', err);
+      };
+      streams.push(data_stream)
+    }
+
+    configure_datastream("control/serial_stream", set_serial_message)
+    configure_datastream("control/machine_state_stream", set_machine_state)
+
+    return () => {
+      streams.forEach(stream => { stream.close() })
+    }
+  }, [])
+
   const update_keystate = (new_keystate) => {
     keystate.current = new_keystate
   }
-
-
   const mouse_state = useRef(0)
   const mousedown_handler = (event) => {
     mouse_state.current = 1

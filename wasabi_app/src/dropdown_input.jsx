@@ -23,7 +23,8 @@ export default function Dropdown_Search({
   defaultValue = undefined,
   autoFocus = false,
   placeholder = "",
-  onSelect,
+  value_ref = null,
+  select_callback,
   children,
 }) {
   const [input_value, set_input_value] = useState(defaultValue)
@@ -32,11 +33,14 @@ export default function Dropdown_Search({
 
   const handle_option_select = (event) => {
     set_input_value(() => event.target.value)
-    onSelect(event)
+    select_callback(event)
   }
 
   useEffect(() => {
     set_valid_options(() => filter_options_with_input(select_option_source, input_value))
+    if (value_ref !== null) {
+      value_ref.current = input_value
+    }
   }, [input_value])
 
   return <div>
