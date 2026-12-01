@@ -1,0 +1,12 @@
+.solution-display-container {
+  display: flex;
+  flex-direction: row;
+}
+.new-solution-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.solution-name {
+  margin: 10px;
+}

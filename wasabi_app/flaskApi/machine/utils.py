@@ -119,28 +119,28 @@ def alph_sort(arr: list[str]):
     return [alph for row in alph_arr_matrix for alph in row]
 
 
-def get_reagent(id):
+def get_solution(id):
     db = get_db()
-    reagent = db.execute("""
-                      SELECT reagent FROM pumpMap
+    solution = db.execute("""
+                      SELECT solution FROM pumpMap
                       WHERE pumpID = ?
                       LIMIT 1
                       """, (id,)).fetchone()
-    if reagent is not None:
-        reagent = reagent[0]
+    if solution is not None:
+        solution = solution[0]
 
-    return reagent
+    return solution
 
 
-def get_pump_id(reagent):
+def get_pump_id(solution):
     db = get_db()
     pumpid = db.execute("""
                       SELECT pumpID FROM pumpMap
-                      WHERE reagent = ?
+                      WHERE solution = ?
                       LIMIT 1
-                      """, (reagent,)).fetchone()
+                      """, (solution,)).fetchone()
     if pumpid is not None:
-        reagent = reagent[0]
+        solution = solution[0]
 
     return pumpid
 
@@ -165,31 +165,31 @@ class liq_handling_data():
     def __init__(self,
                  pump_map: dict,
                  volume: float,
-                 reagent: str | None = None,
+                 solution: str | None = None,
                  pumpid: int | None = None,
                  flow_rate: float | None = None
                  ):
         self.volume = volume
         self.pumpid = pumpid
-        self.reagent = reagent
+        self.solution = solution
         self.flow_rate = flow_rate
         self.not_found = False
 
-        if self.pumpid is None and self.reagent is None:
+        if self.pumpid is None and self.solution is None:
             raise ValueError(
                 "attempted to construct empty liquid handling data")
             return
 
         if self.pumpid is None:
-            for pump_ind, ind_reagent in pump_map.items():
-                if ind_reagent == self.reagent:
+            for pump_ind, ind_solution in pump_map.items():
+                if ind_solution == self.solution:
                     self.pumpid = pump_ind
                     return
             self.not_found = True
             return
 
-        if self.reagent is None:
-            self.reagent = pump_map[pumpid]
+        if self.solution is None:
+            self.solution = pump_map[pumpid]
 
     def __repr__(self):
-        return f"{self.volume} units of {self.reagent} from {self.pumpid}"
+        return f"{self.volume} units of {self.solution} from {self.pumpid}"

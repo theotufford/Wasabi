@@ -22,7 +22,7 @@ export const get_method_input_default = (input) => {
     float: 0,
     int: 0,
     Volume: 0,
-    Reagent: "",
+    Solution: "",
     Wellid: "",
     Literal: input.args?.[0],
     list: []

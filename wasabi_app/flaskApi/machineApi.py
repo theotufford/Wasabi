@@ -97,13 +97,13 @@ def machine_aware_bp_factory(machine: Machine) -> Blueprint:
     def get_pump_map():
         return jsonify({"data": machine.pump_map})
 
-    @bp.route('/update_reagent', methods=["POST"])
+    @bp.route('/update_solution', methods=["POST"])
     def update_pump_map():
         data = request.get_json()
         id = data["id"]
-        reagent = data["reagent"]
-        machine.set_pump_reagent(pumpid=int(id), reagent_name=reagent)
-        return jsonify({"data": f"updated pump {id} to contain {reagent}"})
+        solution = data["solution"]
+        machine.set_pump_solution(pumpid=int(id), solution_name=solution)
+        return jsonify({"data": f"updated pump {id} to contain {solution}"})
 
     @bp.route('/get_named_containers', methods=["POST"])
     def get_named_containers():

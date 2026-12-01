@@ -105,7 +105,7 @@ def saveExperiment():
 
 
 @bp.route('/search_experiments', methods=["POST"])
-def experiment_dump():
+def search_experiments():
     db = get_db()
     data = request.get_json()
     search = data["search_value"]
@@ -133,73 +133,96 @@ def experiment_dump():
     return jsonify({"data": db_row_outputs})
 
 
-@bp.route('/add_reagent', methods=["POST"])
-def add_reagent():
+@bp.route('/add_solution', methods=["POST"])
+def add_solution():
     db = get_db()
     data = request.get_json()
-    metadata = data["metadata"]
-    name = data["name"]
+    ID = data["id"]
+    print(f"adding solution: {data}")
     db.execute("""
-               INSERT INTO reagentLib (name, metadata)
+               INSERT INTO solutions (ID, metadata)
                VALUES (?, ?)
+               WHERE NOT EXISTS (
+                   SELECT 1
+                   FROM solutions
+                   WHERE ID = (?))
                """,
-               (name, json.dumps(metadata)))
+               (ID, json.dumps(data), ID))
     db.commit()
     close_db()
     return jsonify('success')
 
 
-@bp.route('/modify_reagent', methods=["POST"])
-def modify_reagent():
+@bp.route('/modify_solution', methods=["POST"])
+def modify_solution():
     data = request.get_json()
-    metadata = data["metadata"]
-    name = data["name"]
+    print(f"modifying solution: {data}")
+    ID = data["id"]
     db = get_db()
     db.execute("""
-               UPDATE reagentLib
+               UPDATE solutions
                SET metadata = ?
-               WHERE (name = ?)
-               """, (json.dumps(metadata), name))
+               WHERE (ID = ?)
+               """, (json.dumps(data), ID))
     db.commit()
     close_db()
     return jsonify('success')
 
 
-@bp.route('/delete_reagent', methods=["POST"])
-def delete_reagent():
+@bp.route('/delete_solution', methods=["POST"])
+def delete_solution():
     data = request.get_json()
     db = get_db()
     db.execute("""
-               DELETE FROM reagentLib
-               WHERE name = ?
+               DELETE FROM solutions
+               WHERE ID = ?
                """, (
-        data["name"],))
+        data["ID"],))
     db.commit()
     close_db()
-    return jsonify({"data": f"deleted {data['name']}"})
+    return jsonify({"data": f"deleted {data['ID']}"})
 
 
-@bp.route('/get_reagent', methods=["POST"])
-def get_reagent():
+@bp.route('/get_solution', methods=["POST"])
+def get_solution():
     data = request.get_json()
-    name = data["name"]
+    ID = data["ID"]
     db = get_db()
     value = db.execute("""
                       SELECT metadata
-                      FROM reagentLib
-                      WHERE name = ?
-                      """, (name,)).fetchone()
+                      FROM solutions
+                      WHERE ID = ?
+                      """, (ID,)).fetchone()
     if value is None:
         return jsonify({"failure": True})
     close_db()
     return jsonify({"data": json.loads(dict(value)["metadata"])})
 
 
-@bp.route('/dump_reagents', methods=["POST"])
-def dump_reagents():
+@bp.route('/search_solutions', methods=["POST"])
+def search_solutions():
+    db = get_db()
+    data = request.get_json()
+    search = data["search_value"]
+    pattern = f"{search}*"
+    if pattern == "*":
+        return jsonify({"data": []})
+    search_resp = db.execute("""
+               SELECT *
+               FROM solutions_fts
+               WHERE metadata match ?
+               """, (pattern,)).fetchall()
+    close_db()
+    db_value = [dict(row) for row in search_resp]
+    print(f"db response to solution search '{pattern}': {db_value}")
+    return jsonify({"data": db_value})
+
+
+@bp.route('/dump_solutions', methods=["POST"])
+def dump_solutions():
     db = get_db()
     dump = db.execute("""
-                       SELECT * FROM reagentLib
+                       SELECT * FROM solutions
                        """).fetchall()
     dump_dict = {k: v for k, v in dict(dump).items() if k is not None}
     print(dump_dict)

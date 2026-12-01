@@ -2,7 +2,7 @@ import json
 import copy
 import inspect
 from typing import Literal
-from .containers import Plate, Reagent_Mix
+from .containers import Plate, Solution_Mix
 from .method_arg_classes import special_constructors
 
 
@@ -43,7 +43,7 @@ class MethodLibrary:
 
         for pumpid in range(mach.pump_count):
             mach.pump_lines[pumpid] = [None]
-            mach.set_pump_reagent(pumpid, f"unknown_reagent_of_pump{pumpid}")
+            mach.set_pump_solution(pumpid, f"unknown_solution_of_pump{pumpid}")
 
         mach.fixture.plate.reset()
         mach.in_simulation = True

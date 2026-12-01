@@ -71,11 +71,9 @@ export const AppGlobalContextProvider = ({ children }) => {
   const mouse_state = useRef(0)
   const mousedown_handler = (event) => {
     mouse_state.current = 1
-    console.log("down")
   }
   const mouseup_handler = (event) => {
     mouse_state.current = 0
-    console.log("up")
   }
 
   useEffect(() => {

@@ -4,7 +4,7 @@ from typing import Literal
 from .machine import Machine, MethodLibrary
 from .machine.kinematics import Vec2d, dot_product
 from .machine.utils import alph_to_vec, get_linear_well_array_height
-from .machine.method_arg_classes import Volume, Plate_Map, Named_Container, Reagent, Wellid
+from .machine.method_arg_classes import Volume, Plate_Map, Named_Container, Solution, Wellid
 
 methods = MethodLibrary()
 
@@ -26,7 +26,7 @@ def purge(machine: Machine,
 @methods.register_method
 def gentle_volume_map(machine: Machine,
                       volume_map: Plate_Map[float],
-                      reagent: Reagent,
+                      solution: Solution,
                       flow_rate: float,
                       descent_distance: float):
     for wellid in volume_map:
@@ -37,13 +37,13 @@ def gentle_volume_map(machine: Machine,
         machine.goto_well(wellid)
         machine.goto_pos(machine.current_position + [0, 0, -descent_distance])
         machine.goto_pos(machine.current_position + [0, 0, 1])
-        machine.dispense(volume, reagent=reagent, flow_rate=flow_rate)
+        machine.dispense(volume, solution=solution, flow_rate=flow_rate)
 
 
 @methods.register_method
 def volume_map(machine: Machine,
                volume_map: Plate_Map[float],
-               reagent: Reagent,
+               solution: Solution,
                ):
     for wellid in volume_map:
         volume = volume_map[wellid]
@@ -51,16 +51,16 @@ def volume_map(machine: Machine,
             continue
         volume = float(volume_map[wellid])
         machine.goto_well(wellid)
-        machine.dispense(volume, reagent=reagent)
+        machine.dispense(volume, solution=solution)
 
 
 @methods.register_method
 def dispense_into_container(machine: Machine,
                             named_location: Named_Container,
-                            reagent: Reagent,
+                            solution: Solution,
                             volume: Volume):
     machine.goto_named(named_location)
-    machine.dispense(volume, reagent=reagent)
+    machine.dispense(volume, solution=solution)
 
 
 @methods.register_method
@@ -134,8 +134,8 @@ def await_manual_continue(machine: Machine, action_prompt: str = "no prompt give
 
 
 @methods.register_method
-def change_reagent_in_pump(machine: Machine, to_discard: Reagent, new_reagent: Reagent):
+def change_solution_in_pump(machine: Machine, to_discard: Solution, new_solution: Solution):
     machine.goto_named("waste")
     machine.stall_for_confirm(
-        f"connect {new_reagent} into pump, enter to confirm")
-    machine.swap_reagent(to_discard, new_reagent)
+        f"connect {new_solution} into pump, enter to confirm")
+    machine.swap_solution(to_discard, new_solution)

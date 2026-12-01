@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useContext } from 'react'
 import { apiCall, control_call, dataStream } from '@src/backendConfig.jsx'
 import Pump_row from './pump_row.jsx'
 import TestButton from '@src/browserFrame.jsx'
-import { Reagent_Selector } from '../Reagent_Selector.jsx'
+import { Solution_Selector } from '../Solution_Selector.jsx'
 import "./controller.css"
 import { AppGlobalContext } from '@src/AppGlobalContext.jsx'
 

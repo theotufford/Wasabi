@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useContext } from 'react'
 import { apiCall, control_call, dataStream } from '@src/backendConfig.jsx'
 import Pump_row from './pump_row.jsx'
 import TestButton from '@src/browserFrame.jsx'
-import { Reagent_Selector } from '../Reagent_Selector.jsx'
+import { Solution_Selector } from '../Solution_Selector.jsx'
 import Jogger from './manual_control_interface.jsx'
 import "./controller.css"
 import { AppGlobalContext } from '@src/AppGlobalContext.jsx'
@@ -11,22 +11,22 @@ function Controller(props) {
   const { experiment, set_experiment } = useContext(AppGlobalContext)
   const [serialMessage, setSerialMessage] = useState(".....")
   const [pump_array, set_pump_array] = useState({})
-  const [reagents, set_reagents] = useState([])
-  const [reagents_needed, set_reagents_needed] = useState([])
+  const [solutions, set_solutions] = useState([])
+  const [solutions_needed, set_solutions_needed] = useState([])
 
 
   const load_needed = () => {
     const tmp = []
     Object.keys(experiment.forms).forEach((form_id) => {
       const form = experiment.forms[form_id]
-      const reagent = form.reagent
-      if (tmp.includes(reagent)) {
+      const solution = form.solution
+      if (tmp.includes(solution)) {
         return
       }
-      tmp.push(reagent)
+      tmp.push(solution)
     })
-    set_reagents(tmp)
-    set_reagents_needed(tmp.filter(reagent => (!Object.values(pump_array).includes(reagent))))
+    set_solutions(tmp)
+    set_solutions_needed(tmp.filter(solution => (!Object.values(pump_array).includes(solution))))
   }
 
 
@@ -75,15 +75,15 @@ function Controller(props) {
     <div className='controller'>
       <Jogger />
       <div className='pump_bay'>
-        <div className='reagents_needed_container'>
-          {reagents_needed.length > 0 ?
+        <div className='solutions_needed_container'>
+          {solutions_needed.length > 0 ?
             <div className='needed_list_container'>
               <ul>
-                {reagents_needed.map(name => (<li>{name}</li>))}
+                {solutions_needed.map(name => (<li>{name}</li>))}
               </ul>
             </div>
             : <div>
-              All reagents for experiment are loaded
+              All solutions for experiment are loaded
             </div>
           }
         </div>
@@ -92,7 +92,7 @@ function Controller(props) {
             <tr>
               <th>pump id</th>
               <th>buzz</th>
-              <th>reagent select</th>
+              <th>solution select</th>
               <th>dispense volume</th>
             </tr>
           </thead>
@@ -100,10 +100,10 @@ function Controller(props) {
             Object.keys(pump_array).map((id) => (
               <Pump_row
                 key={id} id={id}
-                reagent={pump_array[id]}
-                reagents={reagents}
+                solution={pump_array[id]}
+                solutions={solutions}
                 set_pump_array={set_pump_array}
-                reagents_needed={reagents_needed}
+                solutions_needed={solutions_needed}
                 load_needed={load_needed} />
             ))
           }</tbody>

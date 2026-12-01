@@ -1,13 +1,9 @@
 DROP TABLE IF EXISTS experiments;
 DROP TABLE IF EXISTS experiments_fts;
 DROP TABLE IF EXISTS pumpMap;
-DROP TABLE IF EXISTS reagentLib;
+DROP TABLE IF EXISTS solutions;
+DROP TABLE IF EXISTS solutions_fts;
 DROP TABLE IF EXISTS authors;
-
-CREATE TABLE reagentLib (
-  name TEXT,
-  metadata TEXT
-);
 
 CREATE TABLE authors (
   name TEXT,
@@ -17,7 +13,7 @@ CREATE TABLE authors (
 
 CREATE TABLE pumpMap (
   pumpID INT,
-  reagent TEXT DEFAULT "empty"
+  solution TEXT DEFAULT "empty"
 );
 
 CREATE TABLE experiments (
@@ -50,4 +46,32 @@ CREATE TRIGGER experiments_au AFTER UPDATE ON experiments BEGIN
     VALUES ('delete', old.rowid, old.ID, old.data, old.version);
     INSERT INTO experiments_fts(rowid, ID, data, version)
     VALUES (new.rowid, new.ID, new.data, old.version);
+END;
+
+CREATE TABLE solutions (
+  ID TEXT,
+  metadata TEXT
+);
+
+CREATE VIRTUAL TABLE solutions_fts USING fts5(
+  ID,
+  metadata,
+  content='solutions'
+);
+
+CREATE TRIGGER solutions_ai AFTER INSERT ON solutions BEGIN
+    INSERT INTO solutions_fts(rowid, ID, metadata)
+    VALUES (new.rowid, new.ID, new.metadata);
+END;
+
+CREATE TRIGGER solutions_ad AFTER DELETE ON solutions BEGIN
+    INSERT INTO solutions_fts(solutions_fts, rowid, ID, metadata)
+    VALUES ('delete', old.rowid, old.ID, old.metadata);
+END;
+
+CREATE TRIGGER solutions_au AFTER UPDATE ON solutions BEGIN
+    INSERT INTO solutions_fts(solutions_fts, rowid, ID, metadata)
+    VALUES ('delete', old.rowid, old.ID, old.metadata);
+    INSERT INTO solutions_fts(rowid, ID, metadata)
+    VALUES (new.rowid, new.ID, new.metadata);
 END;

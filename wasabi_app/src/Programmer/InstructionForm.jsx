@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import methods from '@src/assets/methods.json'
 import { useContext, useEffect, useState } from 'react';
 import { Container_selector } from '../named_container_selector';
-import { Reagent_Selector } from '../Reagent_Selector';
+import { Solution_Selector } from '../Solution_Selector';
 
 
 const blur_on_enter = (kd_event) => {
@@ -62,13 +62,13 @@ function InstructionForm({id: form_id}) {
       </div>
     }
 
-    if (type == "Reagent") {
+    if (type == "Solution") {
       return (
         <div>
           {filtered_name}:
-          <Reagent_Selector
-            selected_reagent={current_value}
-            select_reagent={(event) => set_form_data(name, event)}
+          <Solution_Selector
+            selected_solution={current_value}
+            select_solution={(solution) => set_form_data(name, solution)}
           />
         </div>
       )

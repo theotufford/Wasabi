@@ -10,7 +10,7 @@ import InputPlate from './plate_views/input_plate.jsx';
 // range common input
 // csv copy / paste
 // csv drag / drop
-// per-reagent view that triggers sim
+// per-solution view that triggers sim
 
 function PlateElement({ method_meta }) {
   const view_options = { "": <>loading...</>, "overview": <OverviewPlate /> }

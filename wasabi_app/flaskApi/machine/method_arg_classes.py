@@ -1,7 +1,7 @@
 from .utils import alph_sort
 from collections import UserDict
 from typing import NewType
-from .containers import Reagent_Mix
+from .containers import Solution_Mix
 
 
 class Plate_Map[T](UserDict[T]):
@@ -23,6 +23,6 @@ special_constructors = {
 }
 
 Named_Container = NewType('Named_Container', str)
-Reagent = NewType('Reagent', str)
+Solution = NewType('Solution', str)
 Volume = NewType('Volume', float)
 Wellid = NewType('Wellid', str)

@@ -21,15 +21,15 @@ def close_db(e=None):
         db.close()
 
 
-def pumpUpdate(id=None, reagent=None):
+def pumpUpdate(id=None, solution=None):
     db = get_db()
-    if id is not None and reagent is not None:
-        if reagent == "not-configured":
+    if id is not None and solution is not None:
+        if solution == "not-configured":
             db.execute(
                 """
-                INSERT INTO pumpMap (pumpID, reagent) VALUES(?,?)
+                INSERT INTO pumpMap (pumpID, solution) VALUES(?,?)
                 """,
-                (id, reagent)
+                (id, solution)
             )
             db.commit()
             return f"pump {id} created"
@@ -37,16 +37,16 @@ def pumpUpdate(id=None, reagent=None):
             db.execute(
                 """
                 UPDATE pumpMap
-                SET reagent = ?
+                SET solution = ?
                 WHERE pumpID = ?
                 """,
-                (reagent, id)
+                (solution, id)
             )
             db.commit()
-            print(f"pump updated: {id}:{reagent}")
+            print(f"pump updated: {id}:{solution}")
             return
     else:
-        print(f"value fail, {id=} {reagent=}")
+        print(f"value fail, {id=} {solution=}")
         return
 
 
@@ -62,7 +62,7 @@ def init_db():
         print(count)
         for id in range(0, count):
             print(f"pump to create: {id}  ")
-            pumpUpdate(id=id, reagent="not-configured")
+            pumpUpdate(id=id, solution="not-configured")
         db.commit()
     close_db()
 

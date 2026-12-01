@@ -4,7 +4,7 @@ from .utils import xy_to_alph, alph_to_vec, alph_to_xy, is_alphnum_coord
 from .kinematics import Vec2d, Vec3d, vec3d_rotate_xy
 
 
-class Reagent_Mix:
+class Solution_Mix:
     def __init__(self, contents=dict(), is_reservoir=False):
         self.contents = contents
         self.is_reservoir = is_reservoir
@@ -17,21 +17,21 @@ class Reagent_Mix:
         return acc
 
     def gain(self, mix: Self) -> None:
-        for reagent, volume in mix.contents.items():
-            if not self.contents.get(reagent):
-                self.contents[reagent] = 0
-            self.contents[reagent] += volume
+        for solution, volume in mix.contents.items():
+            if not self.contents.get(solution):
+                self.contents[solution] = 0
+            self.contents[solution] += volume
 
     def release(self, volume: float) -> Self:
         output_contents = {}
         scale_factor = volume / self.total_volume
-        for reagent, vol in self.contents.items():
+        for solution, vol in self.contents.items():
             volume_released = vol * scale_factor
             if not self.is_reservoir:
-                self.contents[reagent] -= volume_released
-            output_contents[reagent] = volume_released
+                self.contents[solution] -= volume_released
+            output_contents[solution] = volume_released
 
-        return Reagent_Mix(contents=output_contents, is_reservoir=False)
+        return Solution_Mix(contents=output_contents, is_reservoir=False)
 
     def __repr__(self):
         return f"{self.contents}"
@@ -39,7 +39,7 @@ class Reagent_Mix:
 
 class Fixture:
     def __init__(self, settings_dict, plate_settings_dict: dict | None = None):
-        self.named_containers: dict[Reagent_Mix] = {}
+        self.named_containers: dict[Solution_Mix] = {}
         self.named_positions: dict[Vec3d] = {}
         self.names = set()
         self.plateless = False
@@ -54,7 +54,7 @@ class Fixture:
 
     def add_named(self, name, position):
         self.names.add(name)
-        self.named_containers[name] = Reagent_Mix(
+        self.named_containers[name] = Solution_Mix(
             {f"unknown contents of {name}": 1}, True)
         self.named_positions[name] = Vec3d(position)
 
@@ -62,7 +62,7 @@ class Fixture:
         self.zero_position = position - \
             vec3d_rotate_xy(self.plate.tl_offset, self.rotation)
 
-    def get_named_container(self, name) -> Reagent_Mix:
+    def get_named_container(self, name) -> Solution_Mix:
         print(f"getting container of name: {name}")
         if name in self.names:
             return self.named_containers[name]
@@ -97,7 +97,7 @@ class Plate:
             for col_x in range(0, self.columns):
                 wellid = xy_to_alph(col_x, row_y)
                 self.all_ids.add(wellid)
-                self.wells[wellid] = Reagent_Mix(dict(), False)
+                self.wells[wellid] = Solution_Mix(dict(), False)
 
     def __repr__(self):
         return f" {self.rows * self.columns} well plate with contents: {self.wells}"

@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react"
 import { useRef } from "react"
 import { apiCall, control_call, dataStream } from '@src/backendConfig.jsx'
-import { Reagent_Selector } from "../Reagent_Selector"
+import { Solution_Selector } from "../Solution_Selector"
 
 
 function Pump_block(props) {
   const id = props.id
-  const reagents_needed = props.reagents_needed
-  const experiment_reagents = props.reagents
-  const [reagent, setReagent] = useState(props.reagent)
+  const solutions_needed = props.solutions_needed
+  const experiment_solutions = props.solutions
+  const [solution, setSolution] = useState(props.solution)
 
-  const commit = (new_reagent) => {
-    setReagent(new_reagent)
+  const commit = (new_solution) => {
+    setSolution(new_solution)
     props.set_pump_array(prev => (
-      { ...prev, [id]: new_reagent }
+      { ...prev, [id]: new_solution }
     ))
     control_call({
-      route: "update_reagent",
+      route: "update_solution",
       body: {
         id: id,
-        reagent: new_reagent
+        solution: new_solution
       }
     })
   }
@@ -46,10 +46,10 @@ function Pump_block(props) {
       }
     )
   }
-  const [selected_reagent, set_selected_reagent] = useState(props.reagent)
+  const [selected_solution, set_selected_solution] = useState(props.solution)
   useEffect(() => {
-    commit(selected_reagent)
-  }, [selected_reagent])
+    commit(selected_solution)
+  }, [selected_solution])
 
 
 
@@ -58,7 +58,7 @@ function Pump_block(props) {
       <td>{id}</td>
       <td><button onClick={send_buzz}>buzz motor</button></td>
       <td>
-        <Reagent_Selector selected_reagent={selected_reagent} select_reagent={(new_reagent) => set_selected_reagent(new_reagent)} />
+        <Solution_Selector selected_solution={selected_solution} select_solution={(new_solution) => set_selected_solution(new_solution)} />
       </td>
       <td>
         <input ref={pump_action_ref} name="volume" type="number" placeholder="pump volume ul" />

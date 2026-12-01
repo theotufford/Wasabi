@@ -19,16 +19,18 @@ function filter_options_with_input(options, input) {
 }
 
 export default function Dropdown_Search({
-  select_option_source = [],
+  options = [],
   defaultValue = undefined,
   autoFocus = false,
+  input_callback = (_) => { },
+  preFiltered = false,
   placeholder = "",
   value_ref = null,
   select_callback,
   children,
 }) {
   const [input_value, set_input_value] = useState(defaultValue)
-  const [valid_options, set_valid_options] = useState(select_option_source.slice(0, 3))
+  const [valid_options, set_valid_options] = useState(options.slice(0, 4))
   const [dropdown_visibility, set_dropdown_visibility] = useState("hidden")
 
   const handle_option_select = (event) => {
@@ -37,7 +39,9 @@ export default function Dropdown_Search({
   }
 
   useEffect(() => {
-    set_valid_options(() => filter_options_with_input(select_option_source, input_value))
+    if (!preFiltered) {
+      set_valid_options(() => filter_options_with_input(options, input_value))
+    }
     if (value_ref !== null) {
       value_ref.current = input_value
     }
@@ -48,7 +52,7 @@ export default function Dropdown_Search({
       className="dropdown-input"
       placeholder={placeholder}
       value={input_value}
-      onInput={(event) => { set_input_value(event.target.value) }}
+      onInput={(event) => { input_callback(event.target.value); set_input_value(event.target.value) }}
       autoFocus={autoFocus}
       onFocus={() => { set_dropdown_visibility("") }}
     />
