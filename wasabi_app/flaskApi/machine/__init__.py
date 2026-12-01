@@ -7,14 +7,14 @@ import math
 import inspect
 import RPi.GPIO as pio
 import threading
-from .containers import Plate, Reagent_Mix, Fixture
+from .containers import Plate, Solution_Mix, Fixture
 from .method_library_class import MethodLibrary
 from ..db import get_db, pumpUpdate
 from .kinematics import solve_5bar_FK, solve_5bar_IK, Vec2d, Vec3d, Vec2d_Ang
 from . import coms as slib
 from .coms import packet
 from .coms import codex
-from .utils import liq_handling_data, get_reagent, get_pump_id
+from .utils import liq_handling_data, get_solution, get_pump_id
 
 
 class Machine:
@@ -93,7 +93,7 @@ class Machine:
 
         for pumpid in range(self.pump_count):
             self.pump_lines[pumpid] = [None]
-            self.set_pump_reagent(pumpid, f"unknown_reagent_of_pump{pumpid}")
+            self.set_pump_solution(pumpid, f"unknown_solution_of_pump{pumpid}")
 
         self.hw_init()
 
@@ -102,10 +102,10 @@ class Machine:
             target=self.coms.init_coms_handler_loop, daemon=True)
         self.serial_coms_thread.start()
 
-    def set_pump_reagent(self, pumpid, reagent_name):
-        self.pump_map[pumpid] = reagent_name
-        self.pump_lines[pumpid][0] = Reagent_Mix(
-            contents={reagent_name: 1},
+    def set_pump_solution(self, pumpid, solution_name):
+        self.pump_map[pumpid] = solution_name
+        self.pump_lines[pumpid][0] = Solution_Mix(
+            contents={solution_name: 1},
             is_reservoir=True
         )
         print(f"pump lines: {self.pump_lines}")
@@ -131,9 +131,9 @@ class Machine:
             self.state_update_available.set()
 
     @property
-    def current_container(self) -> Reagent_Mix:
+    def current_container(self) -> Solution_Mix:
         if self.current_container_name == "waste":
-            return Reagent_Mix()
+            return Solution_Mix()
         out = self.fixture.get_named_container(self.current_container_name)
         if out is None:
             if self.in_simulation:
@@ -396,40 +396,40 @@ class Machine:
                 continue
             if liq_data.not_found and self.in_simulation:
                 for pumpid_ind in range(self.pump_count):
-                    if self.pump_map[pumpid_ind] == f"unknown_reagent_of_pump{pumpid_ind}":
+                    if self.pump_map[pumpid_ind] == f"unknown_solution_of_pump{pumpid_ind}":
                         liq_data.pumpid = pumpid_ind
-                        self.set_pump_reagent(pumpid_ind, liq_data.reagent)
+                        self.set_pump_solution(pumpid_ind, liq_data.solution)
                         liq_data.not_found = False
                         break
 
-            if liq_data.reagent is not None and self.in_simulation:
+            if liq_data.solution is not None and self.in_simulation:
                 self.record_needed_resource(
-                    {"type": "reagent", "name": liq_data.reagent})
+                    {"type": "solution", "name": liq_data.solution})
             if liq_data.pumpid is not None and self.in_simulation:
                 self.record_needed_resource(
                     {"type": "pump", "id": liq_data.pumpid})
 
             if liq_data.not_found:
                 if not self.in_simulation:
-                    raise ValueError(f"missing reagent!: {liq_data}")
+                    raise ValueError(f"missing solution!: {liq_data}")
                 continue
 
             # simulation / audit-trail handling
             if liq_data.volume > 0:
                 target_line = self.pump_lines[liq_data.pumpid]
-                end_of_line_reagent: Reagent_Mix = target_line[-1]
-                released_volume = end_of_line_reagent.release(
+                end_of_line_solution: Solution_Mix = target_line[-1]
+                released_volume = end_of_line_solution.release(
                     liq_data.volume)
                 if self.current_container.is_reservoir:
                     self.current_container.is_reservoir = False
                     self.current_container.contents = released_volume.contents
                 else:
                     self.current_container.gain(released_volume)
-                if end_of_line_reagent.total_volume == 0:
+                if end_of_line_solution.total_volume == 0:
                     target_line.pop()
             else:
                 self.pump_lines[liq_data.pumpid].append(
-                    Reagent_Mix({"air_from_airgap_induced_by_negative_volume_dispense_call": liq_data.volume}))
+                    Solution_Mix({"air_from_airgap_induced_by_negative_volume_dispense_call": liq_data.volume}))
 
             if not self.in_simulation:
 
@@ -472,9 +472,9 @@ class Machine:
             self.coms.queue_packet(
                 packet.make_int_vec_packet(codex.DELAY, [20]))
 
-    def dispense(self, volume, reagent=None, pumpid=None, flow_rate=None):
+    def dispense(self, volume, solution=None, pumpid=None, flow_rate=None):
         singlet_disp_data = liq_handling_data(
-            self.pump_map, volume, pumpid=pumpid, reagent=reagent, flow_rate=flow_rate)
+            self.pump_map, volume, pumpid=pumpid, solution=solution, flow_rate=flow_rate)
         self.group_dispense([singlet_disp_data])
 
     def aspirate(self, volume, pumpid):
@@ -535,7 +535,7 @@ class Machine:
              ab_accel]
         ))
 
-    def swap_reagent(self, old_reagent, new_reagent):
+    def swap_solution(self, old_solution, new_solution):
         # TODO THIS HAS TO MUTATE THE PUMPLINES GLOBAL!!
-        pumpid = get_pump_id(old_reagent)
-        pumpUpdate(id=pumpid, reagent=new_reagent)
+        pumpid = get_pump_id(old_solution)
+        pumpUpdate(id=pumpid, solution=new_solution)
