@@ -1,20 +1,13 @@
-import { useEffect, useState } from "react"
-import { useRef } from "react"
+import { useEffect, useState, useRef, useContext } from "react"
 import { apiCall, control_call, dataStream } from '@src/backendConfig.jsx'
 import { Solution_Selector } from "../Solution_Selector"
+import { AppGlobalContext } from "../AppGlobalContext"
 
 
-function Pump_block(props) {
-  const id = props.id
-  const solutions_needed = props.solutions_needed
-  const experiment_solutions = props.solutions
-  const [solution, setSolution] = useState(props.solution)
-
+function Pump_block({id, solution}) {
+  const [selected_solution, set_selected_solution] = useState(solution)
   const commit = (new_solution) => {
-    setSolution(new_solution)
-    props.set_pump_array(prev => (
-      { ...prev, [id]: new_solution }
-    ))
+    set_selected_solution(new_solution)
     control_call({
       route: "update_solution",
       body: {
@@ -30,7 +23,6 @@ function Pump_block(props) {
         id: id,
       }
     })
-    props.load_needed()
   }
 
   const pump_action_ref = useRef(null)
@@ -46,19 +38,20 @@ function Pump_block(props) {
       }
     )
   }
-  const [selected_solution, set_selected_solution] = useState(props.solution)
-  useEffect(() => {
-    commit(selected_solution)
-  }, [selected_solution])
-
-
 
   return (
     <tr>
       <td>{id}</td>
       <td><button onClick={send_buzz}>buzz motor</button></td>
       <td>
-        <Solution_Selector selected_solution={selected_solution} select_solution={(new_solution) => set_selected_solution(new_solution)} />
+        <Solution_Selector
+          selected_solution={selected_solution}
+          select_solution={(new_solution) => {
+            set_selected_solution(new_solution)
+            if (new_solution.id != selected_solution.id){
+              commit(new_solution)
+            }
+          }} />
       </td>
       <td>
         <input ref={pump_action_ref} name="volume" type="number" placeholder="pump volume ul" />

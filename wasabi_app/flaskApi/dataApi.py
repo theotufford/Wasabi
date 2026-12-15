@@ -1,8 +1,10 @@
 from flask import Flask, jsonify, Blueprint, request, session
+from .machine.liq_handling_types import Solution
 from .db import get_db, close_db
 import threading
 import time
 import json
+import secrets
 
 
 def getExperiment(data):
@@ -11,7 +13,7 @@ def getExperiment(data):
         resp = db.execute(
             """
                           SELECT * FROM experiments
-                          WHERE ID = ?
+                          WHERE id = ?
                           AND version = ?
                           """, (data['id'], data['version'],)).fetchone()
     else:  # if no version is given the highest versioned instance is returned
@@ -19,7 +21,7 @@ def getExperiment(data):
             """
                 SELECT *
                 FROM experiments
-                WHERE ID = ?
+                WHERE id = ?
                 ORDER BY version DESC
                 LIMIT 1;
                 """, (data['id'],)).fetchone()
@@ -37,7 +39,7 @@ def deleteExperiment():
     db = get_db()
     db.execute("""
                DELETE FROM experiments
-               WHERE ID = ?
+               WHERE id = ?
                AND version = ?
                """, (
         data['id'],
@@ -85,7 +87,7 @@ def saveExperiment():
 
         db.execute("""
                    INSERT INTO experiments
-                   (data, ID, version)
+                   (data, id, version)
                    VALUES (?, ?, ?)
                    """,
                    (experimentJson, id, version))
@@ -112,7 +114,7 @@ def search_experiments():
     db_row_outputs = []
     pattern = f"{search}*"
     search_resp = db.execute("""
-               SELECT DISTINCT ID
+               SELECT DISTINCT id
                FROM experiments_fts
                WHERE data match ?
                ORDER BY version DESC
@@ -137,33 +139,31 @@ def search_experiments():
 def add_solution():
     db = get_db()
     data = request.get_json()
-    ID = data["id"]
-    print(f"adding solution: {data}")
+    data["id"] = secrets.token_hex(4)
+    id = data["id"]
+    print(f"adding solution: {data}, id: {id}")
     db.execute("""
-               INSERT INTO solutions (ID, metadata)
-               VALUES (?, ?)
-               WHERE NOT EXISTS (
-                   SELECT 1
-                   FROM solutions
-                   WHERE ID = (?))
-               """,
-               (ID, json.dumps(data), ID))
+        INSERT OR IGNORE INTO solutions (id, metadata, name)
+        VALUES (?, ?, ?)""", (
+        id.encode("utf-8"),
+        json.dumps(data),
+        data["name"]
+    ))
     db.commit()
     close_db()
-    return jsonify('success')
+    return jsonify({"id": id})
 
 
 @bp.route('/modify_solution', methods=["POST"])
 def modify_solution():
     data = request.get_json()
-    print(f"modifying solution: {data}")
-    ID = data["id"]
+    id = data["id"].encode("utf-8")
     db = get_db()
     db.execute("""
                UPDATE solutions
-               SET metadata = ?
-               WHERE (ID = ?)
-               """, (json.dumps(data), ID))
+               SET metadata, name = (?, ?)
+               WHERE (id = ?)
+               """, (json.dumps(data), data["name"], id))
     db.commit()
     close_db()
     return jsonify('success')
@@ -173,26 +173,26 @@ def modify_solution():
 def delete_solution():
     data = request.get_json()
     db = get_db()
+    id = data["id"].encode("utf-8")
     db.execute("""
                DELETE FROM solutions
-               WHERE ID = ?
-               """, (
-        data["ID"],))
+               WHERE (id = ?)
+               """, (id,))
     db.commit()
     close_db()
-    return jsonify({"data": f"deleted {data['ID']}"})
+    return jsonify({"data": f"deleted {id}"})
 
 
 @bp.route('/get_solution', methods=["POST"])
 def get_solution():
     data = request.get_json()
-    ID = data["ID"]
+    id = data["id"].encode("utf-8")
     db = get_db()
     value = db.execute("""
                       SELECT metadata
                       FROM solutions
-                      WHERE ID = ?
-                      """, (ID,)).fetchone()
+                      WHERE id = ?
+                      """, (id,)).fetchone()
     if value is None:
         return jsonify({"failure": True})
     close_db()
@@ -210,23 +210,13 @@ def search_solutions():
     search_resp = db.execute("""
                SELECT *
                FROM solutions_fts
-               WHERE metadata match ?
+               WHERE name match ?
                """, (pattern,)).fetchall()
     close_db()
     db_value = [dict(row) for row in search_resp]
-    print(f"db response to solution search '{pattern}': {db_value}")
+    for row in db_value:
+        row["id"] = row["id"].decode("utf-8")
     return jsonify({"data": db_value})
-
-
-@bp.route('/dump_solutions', methods=["POST"])
-def dump_solutions():
-    db = get_db()
-    dump = db.execute("""
-                       SELECT * FROM solutions
-                       """).fetchall()
-    dump_dict = {k: v for k, v in dict(dump).items() if k is not None}
-    print(dump_dict)
-    return jsonify({"data": dump_dict})
 
 
 @bp.route('/get_authors', methods=["POST"])

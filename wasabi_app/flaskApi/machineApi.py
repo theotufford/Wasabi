@@ -4,7 +4,8 @@ import json
 from flask import Flask, jsonify, Blueprint, request, session, Response, current_app, g
 from .db import get_db, close_db
 from .machine.coms import codex
-from .machine.utils import liq_handling_data, xy_to_alph
+from .machine.liq_handling_types import liq_handling_data, Solution
+from .machine.utils import xy_to_alph
 from .machine.coms.packet import code_packet, state_packet, make_int_vec_packet
 from .machine import Machine, Kinematic_State, Vec3d
 
@@ -93,16 +94,13 @@ def machine_aware_bp_factory(machine: Machine) -> Blueprint:
     def monitor():
         pass
 
-    @bp.route('/get_pump_map', methods=["POST"])
-    def get_pump_map():
-        return jsonify({"data": machine.pump_map})
-
     @bp.route('/update_solution', methods=["POST"])
     def update_pump_map():
         data = request.get_json()
-        id = data["id"]
-        solution = data["solution"]
-        machine.set_pump_solution(pumpid=int(id), solution_name=solution)
+        pumpid = int(data["id"])
+        solution = Solution(**data["solution"])
+        print(f"setting solution: {solution}")
+        machine.pump_map[pumpid] = solution
         return jsonify({"data": f"updated pump {id} to contain {solution}"})
 
     @bp.route('/get_named_containers', methods=["POST"])
@@ -111,12 +109,15 @@ def machine_aware_bp_factory(machine: Machine) -> Blueprint:
 
     @bp.route('/machine_state_stream')
     def machine_state_stream():
+        machine.state_update_available.set()
+
         def generate():
             while True:
                 machine.state_update_available.wait()
                 state_data = None
                 state_data = json.dumps(machine.get_state_data())
                 print(f"yielding: {state_data}\n\n")
+                print(f"\tpump_map: {machine.pump_map}")
                 machine.state_update_available.clear()
                 yield f"data: {state_data}\n\n".encode('utf-8')
         return Response(generate(), mimetype='text/event-stream')

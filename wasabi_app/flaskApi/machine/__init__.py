@@ -7,14 +7,16 @@ import math
 import inspect
 import RPi.GPIO as pio
 import threading
-from .containers import Plate, Solution_Mix, Fixture
+from dataclasses import asdict
+from .containers import Plate, Fixture
 from .method_library_class import MethodLibrary
-from ..db import get_db, pumpUpdate
+from ..db import get_db
 from .kinematics import solve_5bar_FK, solve_5bar_IK, Vec2d, Vec3d, Vec2d_Ang
 from . import coms as slib
 from .coms import packet
 from .coms import codex
-from .utils import liq_handling_data, get_solution, get_pump_id
+from .utils import get_solution, get_pump_id
+from .liq_handling_types import liq_handling_data, Solution, Solution_Mix, Solution_Reservoir
 
 
 class Machine:
@@ -88,12 +90,11 @@ class Machine:
 
         self.pump_count = len(self.settings()["machine"]["motors"]["pumps"])
 
-        self.pump_map = {}
-        self.pump_lines = {}
+        self.pump_map: list[Solution] = [
+            Solution(name=f"pump {i} contents")
+            for i in range(0, self.pump_count)]
 
-        for pumpid in range(self.pump_count):
-            self.pump_lines[pumpid] = [None]
-            self.set_pump_solution(pumpid, f"unknown_solution_of_pump{pumpid}")
+        self.pump_lines = [[] for i in range(self.pump_count)]
 
         self.hw_init()
 
@@ -101,14 +102,6 @@ class Machine:
         self.serial_coms_thread = threading.Thread(
             target=self.coms.init_coms_handler_loop, daemon=True)
         self.serial_coms_thread.start()
-
-    def set_pump_solution(self, pumpid, solution_name):
-        self.pump_map[pumpid] = solution_name
-        self.pump_lines[pumpid][0] = Solution_Mix(
-            contents={solution_name: 1},
-            is_reservoir=True
-        )
-        print(f"pump lines: {self.pump_lines}")
 
     @property
     def current_position(self) -> Kinematic_State:
@@ -159,7 +152,7 @@ class Machine:
         return {
             "absolute_position": self.current_position.position.axes,
             "current_container": self.current_container_name,
-            "pump_map": self.pump_map,
+            "pump_map": [asdict(solution) for solution in self.pump_map],
             "current_fixture": self.fixture_name,
         }
 
@@ -394,45 +387,42 @@ class Machine:
         for liq_data in volumes:
             if liq_data.volume == 0:
                 continue
-            if liq_data.not_found and self.in_simulation:
-                for pumpid_ind in range(self.pump_count):
-                    if self.pump_map[pumpid_ind] == f"unknown_solution_of_pump{pumpid_ind}":
-                        liq_data.pumpid = pumpid_ind
-                        self.set_pump_solution(pumpid_ind, liq_data.solution)
-                        liq_data.not_found = False
-                        break
 
-            if liq_data.solution is not None and self.in_simulation:
+            if self.in_simulation:
+                if liq_data.not_found:
+                    for pumpid in range(self.pump_count):
+                        if self.pump_map[pumpid].name == "unknown_solution":
+                            liq_data.pumpid = pumpid
+                            self.pump_map[pumpid] = liq_data.solution
+                            liq_data.not_found = False
+                            break
+                else:
+                    raise ValueError(f"missing solution!: {liq_data}")
+
                 self.record_needed_resource(
                     {"type": "solution", "name": liq_data.solution})
-            if liq_data.pumpid is not None and self.in_simulation:
                 self.record_needed_resource(
                     {"type": "pump", "id": liq_data.pumpid})
 
-            if liq_data.not_found:
-                if not self.in_simulation:
-                    raise ValueError(f"missing solution!: {liq_data}")
-                continue
-
             # simulation / audit-trail handling
+            target_line = self.pump_lines[liq_data.pumpid]
             if liq_data.volume > 0:
-                target_line = self.pump_lines[liq_data.pumpid]
-                end_of_line_solution: Solution_Mix = target_line[-1]
+                end_of_line_solution: Solution_Mix | Solution_Reservoir = None
+                if len(target_line) == 0:
+                    end_of_line_solution = Solution_Reservoir(
+                        self.pump_map[liq_data.pumpid])
                 released_volume = end_of_line_solution.release(
                     liq_data.volume)
-                if self.current_container.is_reservoir:
-                    self.current_container.is_reservoir = False
-                    self.current_container.contents = released_volume.contents
-                else:
-                    self.current_container.gain(released_volume)
-                if end_of_line_solution.total_volume == 0:
+                self.current_container.gain(released_volume)
+                if end_of_line_solution.is_empty:
                     target_line.pop()
             else:
-                self.pump_lines[liq_data.pumpid].append(
-                    Solution_Mix({"air_from_airgap_induced_by_negative_volume_dispense_call": liq_data.volume}))
+                airgap = Solution(name="air_gap")
+                target_line.append(
+                    Solution_Mix(from_tuples=[(airgap, 0)])
+                )
 
             if not self.in_simulation:
-
                 pump = self.settings()[
                     "machine"]["motors"]["pumps"][liq_data.pumpid]
                 disp_step_total = self.vto_steps(liq_data.pumpid,
@@ -441,8 +431,8 @@ class Machine:
                                                  liq_data.volume)
 
                 flow_rate = pump["ang_v_max"]
-                if liq_data.flow_rate is not None:
-                    flow_rate = liq_data.flow_rate
+                if liq_data.flow_rate_override != 0:
+                    flow_rate = liq_data.flow_rate_override
 
                 move_data.append(packet.MoveEntity(
                     codex.PUMP(liq_data.pumpid),
@@ -472,9 +462,9 @@ class Machine:
             self.coms.queue_packet(
                 packet.make_int_vec_packet(codex.DELAY, [20]))
 
-    def dispense(self, volume, solution=None, pumpid=None, flow_rate=None):
+    def dispense(self, volume, solution=None, pumpid=None, flow_rate_override=0):
         singlet_disp_data = liq_handling_data(
-            self.pump_map, volume, pumpid=pumpid, solution=solution, flow_rate=flow_rate)
+            self.pump_map, volume, pumpid=pumpid, solution=solution, flow_rate_override=flow_rate_override)
         self.group_dispense([singlet_disp_data])
 
     def aspirate(self, volume, pumpid):
@@ -482,7 +472,6 @@ class Machine:
         if pumpid is not None and self.in_simulation:
             self.record_needed_resource(
                 {"type": "pump", "id": pumpid})
-
         if volume == 0:
             return
         if volume < 0:
@@ -535,7 +524,19 @@ class Machine:
              ab_accel]
         ))
 
-    def swap_solution(self, old_solution, new_solution):
-        # TODO THIS HAS TO MUTATE THE PUMPLINES GLOBAL!!
-        pumpid = get_pump_id(old_solution)
-        pumpUpdate(id=pumpid, solution=new_solution)
+    def swap_solution(self,
+                      new_solution: Solution,
+                      target_solution: Solution | None = None,
+                      target_pumpid=None):
+
+        if target_solution is None and target_pumpid is None:
+            raise ValueError(
+                "swapping solution without enough information for destination!")
+
+        def find_pumpid_with_solution_id():
+            for pumpid, candidate_solution in self.pump_map:
+                if candidate_solution.id == target_solution.id:
+                    return pumpid
+
+        pumpid = target_pumpid or find_pumpid_with_solution_id()
+        self.pump_map[pumpid] = new_solution

@@ -1,7 +1,7 @@
 from .utils import alph_sort
 from collections import UserDict
 from typing import NewType
-from .containers import Solution_Mix
+from .liq_handling_types import Solution
 
 
 class Plate_Map[T](UserDict[T]):
@@ -20,9 +20,9 @@ def get_plate_value_sum(plate: Plate_Map):
 
 special_constructors = {
     "Plate_Map": Plate_Map,
+    "Solution": Solution
 }
 
 Named_Container = NewType('Named_Container', str)
-Solution = NewType('Solution', str)
 Volume = NewType('Volume', float)
 Wellid = NewType('Wellid', str)

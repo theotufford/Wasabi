@@ -54,14 +54,14 @@
           "stp_pin": 4,
           "dir_pin": 5,
           "invert_dir": 0,
-          "ang_v_max": 40,
+          "ang_v_max": 45,
           "ang_accel_rad": 2200,
           "ul_per_rad": 2.2,
           "aspiration_ang_v": 3,
           "compensation_factor": 1,
           "line_volume_uL": 875,
           "droplet_vol_ul": 0,
-          "airgap_vol_ul": 1
+          "airgap_vol_ul": 0
         },
         {
           "stp_pin": 2,
@@ -71,7 +71,7 @@
           "ang_accel_rad": 1000,
           "ul_per_rad": 2.2,
           "aspiration_ang_v": 5,
-          "compensation_factor": 0.866,
+          "compensation_factor": 1,
           "line_volume_uL": 875,
           "droplet_vol_ul": 0,
           "airgap_vol_ul": 1
@@ -80,14 +80,14 @@
           "stp_pin": 12,
           "dir_pin": 13,
           "invert_dir": 0,
-          "ang_v_max": 15,
+          "ang_v_max": 30,
           "ang_accel_rad": 1000,
-          "ul_per_rad": 1.8,
+          "ul_per_rad": 3,
           "aspiration_ang_v": 5,
-          "compensation_factor": 0.913,
+          "compensation_factor": 1,
           "line_volume_uL": 875,
           "droplet_vol_ul": 0,
-          "airgap_vol_ul": 1
+          "airgap_vol_ul": 0
         },
         {
           "stp_pin": 18,

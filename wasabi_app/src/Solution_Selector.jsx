@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect, useContext } from 'react'
 import { AppGlobalContext } from './AppGlobalContext.jsx'
-import { v4 as uuidv4 } from 'uuid';
 import Dropdown_Search from './dropdown_input.jsx'
 import "./Solution_Selector.css"
 import apiCall from './backendConfig.jsx'
-import { map, tbody } from 'motion/react-client'
+import { map, pre, tbody } from 'motion/react-client'
 import { div, option } from 'motion/react-m'
 
 
@@ -15,20 +14,12 @@ function modify_solution(metadata) {
   })
 }
 
-function delete_solution(id) {
-  apiCall({
-    route: "delete_solution",
-    body: {
-      id: id
-    }
-  })
-}
-
-function add_new_solution(metadata) {
-  apiCall({
+async function add_solution_and_get_id(metadata) {
+  const new_solution_response = await apiCall({
     route: "add_solution",
     body: metadata
   })
+  return JSON.parse(new_solution_response).id
 }
 
 const concentration_unit_options = [
@@ -38,12 +29,8 @@ const concentration_unit_options = [
 
 
 function Solution_modal({ solution_metadata = { id: 0, name: "", composition: [], flow_rate: undefined } }) {
-  function reagent_obj(id = null, name = "", concentration = 0, concentration_units = "M") {
-    if (id == null) {
-      id = uuidv4()
-    }
+  function reagent_obj(name = "", concentration = 0, concentration_units = "M") {
     return {
-      id: id,
       name: name,
       concentration: concentration,
       concentration_units: concentration_units,
@@ -58,8 +45,8 @@ function Solution_modal({ solution_metadata = { id: 0, name: "", composition: []
 
   const submit_solution_data = () => {
     if (solution_metadata.id == 0) {
-      solution_metadata.id = uuidv4()
-      add_new_solution(solution_metadata)
+      add_solution_and_get_id(solution_metadata)
+        .then(newid => { solution_metadata.id = newid })
       return
     }
     modify_solution(solution_metadata)
@@ -120,16 +107,31 @@ function Solution_modal({ solution_metadata = { id: 0, name: "", composition: []
         </table>
         <button onClick={() => set_composition(prev => [...prev, reagent_obj()])}>reagent +</button>
       </div> : <button onClick={() => set_composition([reagent_obj()])}>configure reagent concentrations</button>}
-      <button onClick={submit_solution_data}>commit edit</button>
-      <button onClick={() => { solution_metadata.id = 0; submit_solution_data(); }}>save as new</button>
+      {solution_metadata.id != null && solution_metadata.id != 0 ?
+        <button onClick={submit_solution_data}>
+          commit edit to {solution_metadata.name}
+        </button>
+        : null}
+      <button onClick={() => { solution_metadata.id = 0; submit_solution_data(); }}>
+        save as new
+      </button>
     </dialog >
   )
 }
 
-
 export function Solution_Selector({ selected_solution, select_solution, enable_creation = true }) {
   const [solution_options, set_solution_options] = useState([])
   const [view_state, set_view_state] = useState("display_solution")
+  function delete_solution(id) {
+    set_solution_options(solution_options.filter(trial_opt => trial_opt.id != id))
+    apiCall({
+      route: "delete_solution",
+      body: {
+        id: id
+      }
+    })
+  }
+
   const most_recent_search = useRef("")
 
   const query_solution_lib = async (search_value) => {
@@ -143,10 +145,10 @@ export function Solution_Selector({ selected_solution, select_solution, enable_c
       if (search_value == most_recent_search.current) {
         const new_opts = []
         db_resp.data.map(opt => {
+          console.log("metadata: ", opt)
           new_opts.push(JSON.parse(opt.metadata))
         })
         set_solution_options(new_opts)
-        console.log("new_opts: ", new_opts)
       }
     })
   }
@@ -165,8 +167,23 @@ export function Solution_Selector({ selected_solution, select_solution, enable_c
             }}
           />
           {solution_options.map((opt) => {
-            return <div onClick={() => select_solution(opt)} key={opt.id} className='solution_option'>
-              {opt.name}
+            return <div>
+              <div onClick={() => {
+                select_solution(opt)
+                set_view_state("display_solution")
+              }} key={opt.id} className='solution_option'>
+                {opt.name}
+                <button onClick={(ev) => {
+                  const delete_confirmed = confirm(`delete ${opt.name}? (has metadata: ${opt})`)
+                  if (delete_confirmed) {
+                    delete_solution(opt.id)
+                  }
+                  ev.preventDefault()
+                  ev.stopPropagation()
+                }}>
+                  x
+                </button>
+              </div>
             </div>
           })}
         </div>

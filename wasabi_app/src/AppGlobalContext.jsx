@@ -8,6 +8,7 @@ const default_method = "volume_map"
 const default_fixture = "std_plate_fixture"
 const default_plate = "standard 96"
 
+
 export const get_method_input_default = (input) => {
   const empty_value = {
     _empty: "",
@@ -22,7 +23,12 @@ export const get_method_input_default = (input) => {
     float: 0,
     int: 0,
     Volume: 0,
-    Solution: "",
+    Solution: {
+      id: 0,
+      name: "",
+      composition: [],
+      flow_rate: 0
+    },
     Wellid: "",
     Literal: input.args?.[0],
     list: []

@@ -3,7 +3,7 @@ import copy
 import inspect
 from typing import Literal
 from .containers import Plate, Solution_Mix
-from .method_arg_classes import special_constructors
+from .method_arg_types import special_constructors
 
 
 def sort_forms(forms):

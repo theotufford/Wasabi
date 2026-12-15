@@ -2,6 +2,8 @@ import typing
 import string
 from .kinematics import Vec2d
 from ..db import get_db
+from .liq_handling_types import Solution
+import json
 
 
 def is_alphnum_coord(candidate: str):
@@ -159,37 +161,3 @@ def alph_sort(arr: list[str]):
         col, row = alph_to_xy(alph)
         alph_arr_matrix[row][col] = alph
     return [alph for row in alph_arr_matrix for alph in row if alph is not None]
-
-
-class liq_handling_data():
-    def __init__(self,
-                 pump_map: dict,
-                 volume: float,
-                 solution: str | None = None,
-                 pumpid: int | None = None,
-                 flow_rate: float | None = None
-                 ):
-        self.volume = volume
-        self.pumpid = pumpid
-        self.solution = solution
-        self.flow_rate = flow_rate
-        self.not_found = False
-
-        if self.pumpid is None and self.solution is None:
-            raise ValueError(
-                "attempted to construct empty liquid handling data")
-            return
-
-        if self.pumpid is None:
-            for pump_ind, ind_solution in pump_map.items():
-                if ind_solution == self.solution:
-                    self.pumpid = pump_ind
-                    return
-            self.not_found = True
-            return
-
-        if self.solution is None:
-            self.solution = pump_map[pumpid]
-
-    def __repr__(self):
-        return f"{self.volume} units of {self.solution} from {self.pumpid}"

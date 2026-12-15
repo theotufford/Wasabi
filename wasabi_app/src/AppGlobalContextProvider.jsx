@@ -47,9 +47,9 @@ export const AppGlobalContextProvider = ({ children }) => {
     const configure_datastream = (endpoint, message_handler) => {
       const data_stream = new EventSource(`api/${endpoint}`)
       data_stream.onmessage = (event) => {
-        console.log("rx event: ", event)
         const data = JSON.parse(event.data);
-        message_handler(data.message);
+        console.log("data:", data)
+        message_handler(data);
       };
       data_stream.onerror = (err) => {
         console.error('serial stream connection error:', err);
@@ -93,6 +93,8 @@ export const AppGlobalContextProvider = ({ children }) => {
   return (
     <AppGlobalContext value={{
       experiment: experiment,
+      machine_state: machine_state,
+      serial_message: serial_message,
       set_experiment: set_experiment,
       load_experiment: load_experiment,
       keystate: keystate,

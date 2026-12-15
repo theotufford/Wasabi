@@ -8,47 +8,18 @@ import "./controller.css"
 import { AppGlobalContext } from '@src/AppGlobalContext.jsx'
 
 function Controller(props) {
-  const { experiment, set_experiment } = useContext(AppGlobalContext)
-  const [serialMessage, setSerialMessage] = useState(".....")
-  const [pump_array, set_pump_array] = useState({})
-  const [solutions, set_solutions] = useState([])
+  const { experiment, machine_state, serial_message } = useContext(AppGlobalContext)
+  const pump_map = machine_state?.pump_map || []
+  console.log("machstate: ", machine_state)
   const [solutions_needed, set_solutions_needed] = useState([])
 
-
   const load_needed = () => {
-    const tmp = []
-    Object.keys(experiment.forms).forEach((form_id) => {
-      const form = experiment.forms[form_id]
-      const solution = form.solution
-      if (tmp.includes(solution)) {
-        return
-      }
-      tmp.push(solution)
-    })
-    set_solutions(tmp)
-    set_solutions_needed(tmp.filter(solution => (!Object.values(pump_array).includes(solution))))
+    console.log("still need to implement load needed")
   }
-
-
-  // on page load
-  useEffect(() => {
-
-    //get and set key value pump array from backend db
-    control_call({ route: "get_pump_map" })
-      .then(apiResponse => apiResponse.data)
-      .then(data => {
-        set_pump_array(data)
-      })
-    return () => {
-      dataStream.close();
-    };
-  }, [])
 
   useEffect(() => {
     load_needed()
-  }, [pump_array, experiment])
-
-
+  }, [experiment])
 
   const send_run_experiment = () => {
     console.log("experiment being sent to run: ", experiment)
@@ -76,16 +47,7 @@ function Controller(props) {
       <Jogger />
       <div className='pump_bay'>
         <div className='solutions_needed_container'>
-          {solutions_needed.length > 0 ?
-            <div className='needed_list_container'>
-              <ul>
-                {solutions_needed.map(name => (<li>{name}</li>))}
-              </ul>
-            </div>
-            : <div>
-              All solutions for experiment are loaded
-            </div>
-          }
+          needed resources container placeholder
         </div>
         <table>
           <thead>
@@ -97,14 +59,11 @@ function Controller(props) {
             </tr>
           </thead>
           <tbody>{
-            Object.keys(pump_array).map((id) => (
+            Object.keys(pump_map).map((id) => (
               <Pump_row
-                key={id} id={id}
-                solution={pump_array[id]}
-                solutions={solutions}
-                set_pump_array={set_pump_array}
-                solutions_needed={solutions_needed}
-                load_needed={load_needed} />
+                key={id}
+                id={id}
+                solution={pump_map[id]} />
             ))
           }</tbody>
         </table>

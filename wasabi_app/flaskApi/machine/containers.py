@@ -1,40 +1,8 @@
 import math
 from typing import Self
 from .utils import xy_to_alph, alph_to_vec, alph_to_xy, is_alphnum_coord
+from .liq_handling_types import Solution, Solution_Mix, Solution_Reservoir
 from .kinematics import Vec2d, Vec3d, vec3d_rotate_xy
-
-
-class Solution_Mix:
-    def __init__(self, contents=dict(), is_reservoir=False):
-        self.contents = contents
-        self.is_reservoir = is_reservoir
-
-    @property
-    def total_volume(self):
-        acc = 0
-        for volume in self.contents.values():
-            acc += volume
-        return acc
-
-    def gain(self, mix: Self) -> None:
-        for solution, volume in mix.contents.items():
-            if not self.contents.get(solution):
-                self.contents[solution] = 0
-            self.contents[solution] += volume
-
-    def release(self, volume: float) -> Self:
-        output_contents = {}
-        scale_factor = volume / self.total_volume
-        for solution, vol in self.contents.items():
-            volume_released = vol * scale_factor
-            if not self.is_reservoir:
-                self.contents[solution] -= volume_released
-            output_contents[solution] = volume_released
-
-        return Solution_Mix(contents=output_contents, is_reservoir=False)
-
-    def __repr__(self):
-        return f"{self.contents}"
 
 
 class Fixture:
@@ -52,10 +20,9 @@ class Fixture:
         for name, position in settings_dict["named_containers"].items():
             self.add_named(name, position)
 
-    def add_named(self, name, position):
+    def add_named(self, name, position, known_contents: Solution_Mix = Solution_Mix()):
         self.names.add(name)
-        self.named_containers[name] = Solution_Mix(
-            {f"unknown contents of {name}": 1}, True)
+        self.named_containers[name] = known_contents
         self.named_positions[name] = Vec3d(position)
 
     def set_tl(self, position: Vec3d):
@@ -97,7 +64,7 @@ class Plate:
             for col_x in range(0, self.columns):
                 wellid = xy_to_alph(col_x, row_y)
                 self.all_ids.add(wellid)
-                self.wells[wellid] = Solution_Mix(dict(), False)
+                self.wells[wellid] = Solution_Mix()
 
     def __repr__(self):
         return f" {self.rows * self.columns} well plate with contents: {self.wells}"

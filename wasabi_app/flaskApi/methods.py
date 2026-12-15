@@ -4,7 +4,8 @@ from typing import Literal
 from .machine import Machine, MethodLibrary
 from .machine.kinematics import Vec2d, dot_product
 from .machine.utils import alph_to_vec, get_linear_well_array_height
-from .machine.method_arg_classes import Volume, Plate_Map, Named_Container, Solution, Wellid
+from .machine.method_arg_types import Volume, Plate_Map, Named_Container, Wellid
+from .machine.liq_handling_types import Solution
 
 methods = MethodLibrary()
 

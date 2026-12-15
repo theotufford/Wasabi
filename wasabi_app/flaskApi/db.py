@@ -1,6 +1,5 @@
 import sqlite3
 import json
-
 import click
 from flask import current_app, g
 
@@ -21,52 +20,6 @@ def close_db(e=None):
         db.close()
 
 
-def pumpUpdate(id=None, solution=None):
-    db = get_db()
-    if id is not None and solution is not None:
-        if solution == "not-configured":
-            db.execute(
-                """
-                INSERT INTO pumpMap (pumpID, solution) VALUES(?,?)
-                """,
-                (id, solution)
-            )
-            db.commit()
-            return f"pump {id} created"
-        else:
-            db.execute(
-                """
-                UPDATE pumpMap
-                SET solution = ?
-                WHERE pumpID = ?
-                """,
-                (solution, id)
-            )
-            db.commit()
-            print(f"pump updated: {id}:{solution}")
-            return
-    else:
-        print(f"value fail, {id=} {solution=}")
-        return
-
-
-def init_db():
-    db = get_db()
-    with current_app.open_resource('schema.sql') as f:
-        db.executescript(f.read().decode('utf8'))
-    with current_app.open_resource('../public/machine_config.json') as j:
-        config = j.read()
-        pumps = json.loads(config)["machine"]["motors"]["pumps"]
-        print(pumps)
-        count = len(pumps)
-        print(count)
-        for id in range(0, count):
-            print(f"pump to create: {id}  ")
-            pumpUpdate(id=id, solution="not-configured")
-        db.commit()
-    close_db()
-
-
 @click.command('init-db')
 def init_db_command():
     click.echo(
@@ -76,7 +29,9 @@ def init_db_command():
     \n """)
     choice = input("do you want to proceed? \n y/n:  ")
     if choice == "y":
-        init_db()
+        with current_app.open_resource('schema.sql') as f:
+            db = get_db()
+            db.executescript(f.read().decode('utf8'))
         click.echo('tables cleared and database initialized.')
     else:
         click.echo("aborted")
